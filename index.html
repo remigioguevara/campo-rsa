@@ -296,6 +296,27 @@
       color: #fff;
       border-color: var(--primary);
     }
+    .voice-note-card {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+    }
+    .voice-note-item {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      margin-top: 8px;
+    }
+    .voice-note-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .voice-note-item audio { width: 100%; height: 34px; }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
     .toast {
       position: fixed;
@@ -366,6 +387,22 @@
   </div>
 
   <div class="container">
+    <!-- 0. NOTAS DE VOZ GEORREFERENCIADAS (HITOS PARA CORRELACIONAR CON GPX) -->
+    <div class="card voice-note-card">
+      <h2>🎤 Notas de Voz de Gira (Hora + GPS para GPX)</h2>
+      <div class="media-grid" style="margin-bottom:4px;">
+        <button type="button" class="btn btn-rec" id="btnRecHito" onclick="toggleVoiceNoteRecord()">🎤 Grabar nota de voz</button>
+        <label class="btn btn-soft" style="margin:0; cursor:pointer;">
+          🎧 Nota nativa
+          <input id="hitoAudioInput" type="file" accept="audio/*" capture style="display:none;" onchange="handleNativeVoiceNote(this)" />
+        </label>
+      </div>
+      <div style="font-size:0.78rem; color:var(--muted);">
+        Graba hitos rápidos en ruta o estación (ej. salida, paradas, hallazgos). Cada nota guarda <strong>hora UTC/local + GPS</strong> para correlacionarla con el <code>.gpx</code>.
+      </div>
+      <div id="voiceNotesList"></div>
+    </div>
+
     <!-- 1. IDENTIFICACIÓN -->
     <div class="card">
       <h2>1. Datos de la Intervención</h2>
@@ -807,12 +844,141 @@
       videoBlob: null,
       videoName: "",
       photoFiles: [],
-      photoNames: []
+      photoNames: [],
+      voiceNotes: [] // { id, filename, blob, timestamp_utc, timestamp_local, lat, lon, alt_m, estacion_ref }
     };
     let mediaRecorder = null;
     let audioChunks = [];
+    let hitoRecorder = null;
+    let hitoChunks = [];
+    let hitoMetaPending = null;
     let recognition = null;
     let isDictating = false;
+
+    function getQuickGpsAsync() {
+      return new Promise((resolve) => {
+        if (!navigator.geolocation) { resolve(null); return; }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => resolve({
+            lat: Number(pos.coords.latitude.toFixed(6)),
+            lon: Number(pos.coords.longitude.toFixed(6)),
+            alt_m: pos.coords.altitude != null ? Math.round(pos.coords.altitude) : null,
+            precision_m: pos.coords.accuracy != null ? Math.round(pos.coords.accuracy) : null
+          }),
+          () => resolve(null),
+          { enableHighAccuracy: true, timeout: 4500, maximumAge: 15000 }
+        );
+      });
+    }
+
+    function formatLocalFull(d) {
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    function addVoiceNote(blob, ext, meta) {
+      const idx = mediaState.voiceNotes.length + 1;
+      const stamp = meta.timestamp_utc.replace(/[:]/g, "").slice(0, 15) + "Z";
+      const filename = `notas_voz/nota_${String(idx).padStart(2, "0")}_${stamp}.${ext}`;
+      const note = {
+        id: Date.now() + Math.random(),
+        filename,
+        blob,
+        url: URL.createObjectURL(blob),
+        timestamp_utc: meta.timestamp_utc,
+        timestamp_local: meta.timestamp_local,
+        lat: meta.gps ? meta.gps.lat : null,
+        lon: meta.gps ? meta.gps.lon : null,
+        alt_m: meta.gps ? meta.gps.alt_m : null,
+        estacion_ref: meta.estacion_ref
+      };
+      mediaState.voiceNotes.push(note);
+      renderVoiceNotes();
+      showToast(`Nota #${idx} guardada (${meta.timestamp_local.slice(11, 16)})`);
+    }
+
+    function removeVoiceNote(id) {
+      mediaState.voiceNotes = mediaState.voiceNotes.filter(n => n.id !== id);
+      renderVoiceNotes();
+    }
+
+    function renderVoiceNotes() {
+      const box = document.getElementById("voiceNotesList");
+      if (!mediaState.voiceNotes.length) {
+        box.innerHTML = "";
+        return;
+      }
+      box.innerHTML = mediaState.voiceNotes.map((n, i) => {
+        const gpsStr = (n.lat != null && n.lon != null) ? `📍 ${n.lat.toFixed(4)}, ${n.lon.toFixed(4)}` : "📍 Sin GPS (se cruza por hora con GPX)";
+        return `<div class="voice-note-item">
+          <div class="voice-note-head">
+            <span><strong>#${i + 1}</strong> • ${n.timestamp_local} (${n.timestamp_utc.slice(11, 16)} UTC)<br>${gpsStr}</span>
+            <button type="button" class="btn btn-danger" style="width:auto; padding:4px 8px; font-size:0.75rem;" onclick="removeVoiceNote(${n.id})">✕</button>
+          </div>
+          <audio controls src="${n.url}"></audio>
+        </div>`;
+      }).join("");
+    }
+
+    async function toggleVoiceNoteRecord() {
+      const btn = document.getElementById("btnRecHito");
+      if (hitoRecorder && hitoRecorder.state === "recording") {
+        hitoRecorder.stop();
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        document.getElementById("hitoAudioInput").click();
+        return;
+      }
+      const now = new Date();
+      const sel = document.getElementById("stationSelect").value;
+      const gpsPromise = getQuickGpsAsync();
+      hitoMetaPending = {
+        timestamp_utc: now.toISOString().replace(/\.\d{3}Z$/, "Z"),
+        timestamp_local: formatLocalFull(now),
+        estacion_ref: sel === "OTRA" ? (document.getElementById("customStation").value.trim() || "RUTA") : sel,
+        gpsPromise
+      };
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        hitoChunks = [];
+        hitoRecorder = new MediaRecorder(stream);
+        hitoRecorder.ondataavailable = (e) => { if (e.data.size > 0) hitoChunks.push(e.data); };
+        hitoRecorder.onstop = async () => {
+          stream.getTracks().forEach(t => t.stop());
+          const mime = hitoRecorder.mimeType || "audio/webm";
+          const ext = mime.includes("mp4") ? "m4a" : (mime.includes("ogg") ? "ogg" : "webm");
+          const blob = new Blob(hitoChunks, { type: mime });
+          const gps = await hitoMetaPending.gpsPromise;
+          addVoiceNote(blob, ext, { ...hitoMetaPending, gps });
+          btn.textContent = "🎤 Grabar nota de voz";
+          btn.classList.remove("recording");
+        };
+        hitoRecorder.start();
+        btn.textContent = "⏹️ Detener nota";
+        btn.classList.add("recording");
+        showToast("Grabando nota de voz de gira...");
+      } catch {
+        showToast("Abriendo grabadora nativa...");
+        document.getElementById("hitoAudioInput").click();
+      }
+    }
+
+    async function handleNativeVoiceNote(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const now = new Date();
+      const sel = document.getElementById("stationSelect").value;
+      const gps = await getQuickGpsAsync();
+      const ext = (file.name.split(".").pop() || "m4a").toLowerCase();
+      addVoiceNote(file, ext, {
+        timestamp_utc: now.toISOString().replace(/\.\d{3}Z$/, "Z"),
+        timestamp_local: formatLocalFull(now),
+        estacion_ref: sel === "OTRA" ? (document.getElementById("customStation").value.trim() || "RUTA") : sel,
+        gps
+      });
+      input.value = "";
+    }
 
     function getStationPrefix() {
       const sel = document.getElementById("stationSelect").value;
@@ -997,9 +1163,18 @@
         actividades_y_notas: document.getElementById("actividades").value.trim(),
         evidencias_multimedia: {
           audio_archivo: mediaState.audioName || null,
-          transcripcion_pendiente_agente: Boolean(mediaState.audioName),
+          transcripcion_pendiente_agente: Boolean(mediaState.audioName) || mediaState.voiceNotes.length > 0,
           video_constancia_archivo: mediaState.videoName || null,
-          fotos_referenciadas: mediaState.photoNames
+          fotos_referenciadas: mediaState.photoNames,
+          notas_voz_gira: mediaState.voiceNotes.map(n => ({
+            archivo: n.filename,
+            timestamp_utc: n.timestamp_utc,
+            timestamp_local: n.timestamp_local,
+            lat: n.lat,
+            lon: n.lon,
+            alt_m: n.alt_m,
+            estacion_ref: n.estacion_ref
+          }))
         }
       };
 
@@ -1178,6 +1353,9 @@
         const f = mediaState.photoFiles[i];
         const zipPath = mediaState.photoNames[i];
         entries.push({ name: zipPath, bytes: new Uint8Array(await f.arrayBuffer()) });
+      }
+      for (const note of mediaState.voiceNotes) {
+        entries.push({ name: note.filename, bytes: new Uint8Array(await note.blob.arrayBuffer()) });
       }
 
       entries.unshift({ name: "registro.json", bytes: enc.encode(JSON.stringify(data, null, 2)) });
@@ -1428,6 +1606,8 @@
       mediaState.audioBlob = null; mediaState.audioName = "";
       mediaState.videoBlob = null; mediaState.videoName = "";
       mediaState.photoFiles = []; mediaState.photoNames = [];
+      mediaState.voiceNotes = [];
+      renderVoiceNotes();
       document.getElementById("audioPreviewBox").style.display = "none";
       document.getElementById("videoPreviewBox").style.display = "none";
       document.getElementById("photosMeta").textContent = "";

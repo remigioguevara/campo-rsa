@@ -196,6 +196,28 @@
       white-space: nowrap;
     }
     .mini-mic.recording { background: #dc2626; color: #fff; animation: pulse 1.2s infinite; }
+    .tech-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .tech-chip {
+      border: 1px solid var(--border);
+      background: #f6f9fd;
+      color: var(--text);
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      user-select: none;
+    }
+    .tech-chip.selected {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
     .toast {
       position: fixed;
@@ -277,11 +299,12 @@
         </div>
       </div>
       <div class="row-1">
-        <label for="tecnicos">Técnico(s) en campo</label>
-        <input id="tecnicos" type="text" placeholder="Nombres del equipo de campo" />
+        <label>Técnico(s) en campo (toca para seleccionar — catálogo <code>inventario/tecnicos.csv</code>)</label>
+        <div id="techChips" class="tech-chips"></div>
+        <input id="tecnicoOtro" type="text" placeholder="Otro técnico / invitado (opcional)" />
       </div>
       <div class="row-1" style="margin-bottom:4px;">
-        <label style="color:var(--primary); font-size:0.82rem;">Trabajo en la estación (calendario/reloj local — se guarda también en UTC)</label>
+        <label id="lblVentanaTrabajo" style="color:var(--primary); font-size:0.82rem;">Trabajo en la estación (calendario/reloj local — se guarda también en UTC)</label>
       </div>
       <div class="row">
         <div>
@@ -317,8 +340,8 @@
       </div>
     </div>
 
-    <!-- 2. MEDICIONES -->
-    <div class="card">
+    <!-- 2. MEDICIONES ESTACION -->
+    <div class="card" id="cardEstacionMediciones">
       <h2>2. Mediciones Eléctricas, GPS y Sensor</h2>
       <div class="row">
         <div>
@@ -367,7 +390,7 @@
     </div>
 
     <!-- 3. EQUIPOS Y METADATOS -->
-    <div class="card">
+    <div class="card" id="cardEstacionEquipos">
       <h2>3. Cambios de Equipo / Repuestos</h2>
       <div class="row-1">
         <div class="label-flex">
@@ -396,13 +419,56 @@
       </details>
     </div>
 
+    <!-- 2B. CAMPAÑA TOPOGRAFICA / PROSPECCION GEOFISICA (oculta voltajes/baterias) -->
+    <div class="card" id="cardCampana" style="display:none;">
+      <h2>🧭 2. Campaña de Levantamiento (Topografía / Prospección)</h2>
+      <div class="row-1">
+        <label for="campanaSitio">Sitio / Proyecto / Sector</label>
+        <input id="campanaSitio" type="text" placeholder="Ej.: Presa Chanlud margen derecha / Sitio nuevo..." />
+      </div>
+      <div class="row">
+        <div>
+          <label for="campanaMetodo">Método / Equipo</label>
+          <select id="campanaMetodo">
+            <option value="Geoeléctrica (ERT / SEV)">Geoeléctrica (ERT / SEV)</option>
+            <option value="GNSS RTK">GNSS RTK</option>
+            <option value="GNSS Postproceso (RINEX)">GNSS Postproceso (RINEX)</option>
+            <option value="Estación Total">Estación Total</option>
+            <option value="Dron / Fotogrametría">Dron / Fotogrametría</option>
+            <option value="Sísmica de Refracción / MASW">Sísmica Refracción / MASW</option>
+            <option value="Ruido Ambiental (HVSR)">Ruido Ambiental (HVSR)</option>
+            <option value="Otro">Otro método</option>
+          </select>
+        </div>
+        <div>
+          <label>Perfiles / Puntos medidos</label>
+          <div class="stepper">
+            <button type="button" class="step-btn" onclick="stepNum('campanaCantidad', -1, 1, 0)">−</button>
+            <input id="campanaCantidad" type="number" step="1" inputmode="numeric" placeholder="1" />
+            <button type="button" class="step-btn" onclick="stepNum('campanaCantidad', 1, 1, 0)">+</button>
+          </div>
+        </div>
+      </div>
+      <div class="row-1">
+        <div class="label-flex">
+          <label for="campanaDetalle">Geometría, espaciamiento, datum, precisión y archivos crudos</label>
+          <button type="button" class="mini-mic" onclick="toggleDictation('campanaDetalle', this)">🎙️ Dictar</button>
+        </div>
+        <textarea id="campanaDetalle" placeholder="Ej.: 2 perfiles ERT de 120 m, espaciamiento 5 m, arreglo Wenner; o punto GNSS WGS84 precisión ±2 cm, archivo RINEX_01..."></textarea>
+      </div>
+      <label class="check-row" style="padding:4px 0;">
+        <input type="checkbox" id="chkActualizaCoords" />
+        <span><strong>Actualiza coordenadas de estación RSA (DOC-05)</strong></span>
+      </label>
+    </div>
+
     <!-- 4. CHECKLIST Y NOTAS -->
     <div class="card">
       <h2>4. Verificación Pre-Retiro y Actividades</h2>
-      <label class="check-row"><input type="checkbox" id="chkSeguridad" /><span>Seguridad verificada (EPP, desconexión segura, masas bloqueadas si hubo transporte)</span></label>
-      <label class="check-row"><input type="checkbox" id="chkLimpieza" /><span>Paneles limpios, maleza despejada, sellado de conectores y desecante revisado</span></label>
-      <label class="check-row"><input type="checkbox" id="chkRemoto" /><span>Confirmación remota con centro de datos: tiempo real, GPS y trazas OK</span></label>
-      <label class="check-row"><input type="checkbox" id="chkFotos" /><span>Fotografías antes/después y etiquetas de serie tomadas</span></label>
+      <label class="check-row"><input type="checkbox" id="chkSeguridad" /><span>Seguridad verificada (EPP, entorno seguro y equipos completos al cierre)</span></label>
+      <label class="check-row" id="rowChkLimpieza"><input type="checkbox" id="chkLimpieza" /><span>Paneles limpios, maleza despejada, sellado de conectores y desecante revisado</span></label>
+      <label class="check-row" id="rowChkRemoto"><input type="checkbox" id="chkRemoto" /><span>Confirmación remota con centro de datos: tiempo real, GPS y trazas OK</span></label>
+      <label class="check-row"><input type="checkbox" id="chkFotos" /><span>Fotografías antes/después y evidencias de campo tomadas</span></label>
       <div class="row-1" style="margin-top:10px;">
         <label for="actividades">Resumen de trabajos realizados y pendientes (texto o dictado por voz)</label>
         <div class="media-grid">
@@ -441,7 +507,7 @@
           <div id="photosMeta" class="media-meta"></div>
         </div>
       </div>
-      <div class="row-1">
+      <div class="row-1" id="wrapConfirmadoPor">
         <label for="confirmadoPor">Confirmado en centro de datos por</label>
         <input id="confirmadoPor" type="text" placeholder="Nombre / SeisComP" />
       </div>
@@ -482,13 +548,73 @@
     const DEFAULT_UPLOAD_PIN = "RSA-2026";
     const CONFIG_KEY = "rsa_campo_upload_cfg_v1";
     const STORAGE_KEY = "rsa_campo_movil_borrador_v1";
+    // Catálogo sincronizado automáticamente desde inventario/tecnicos.csv
+    const TECNICOS_CATALOGO = ["Remigio Guevara", "Milton", "Técnico Campo 1", "Técnico Campo 2", "Conductor / Apoyo"];
+    let selectedTechs = new Set();
+
     const fieldIds = [
-      "stationSelect","customStation","tipo","estadoFinal","tecnicos",
+      "stationSelect","customStation","tipo","estadoFinal","tecnicoOtro",
       "inicioLocal","finLocal","salidaCampusLocal","retornoCampusLocal",
       "gpsCoords","vBatAntes","vBatDespues","panelVal","vDig","gpsInfo","masas","senalRf",
-      "tierraOhm","equiposCambiados","levantamientoDetalle","actividades","confirmadoPor"
+      "tierraOhm","equiposCambiados","levantamientoDetalle",
+      "campanaSitio","campanaMetodo","campanaCantidad","campanaDetalle",
+      "actividades","confirmadoPor"
     ];
-    const checkIds = ["reqMetadatos","chkRespaldoDoble","chkSeguridad","chkLimpieza","chkRemoto","chkFotos"];
+    const checkIds = ["reqMetadatos","chkRespaldoDoble","chkActualizaCoords","chkSeguridad","chkLimpieza","chkRemoto","chkFotos"];
+
+    function renderTechChips() {
+      const container = document.getElementById("techChips");
+      container.innerHTML = "";
+      TECNICOS_CATALOGO.forEach(name => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "tech-chip" + (selectedTechs.has(name) ? " selected" : "");
+        btn.textContent = (selectedTechs.has(name) ? "✓ " : "") + name;
+        btn.onclick = () => {
+          if (selectedTechs.has(name)) selectedTechs.delete(name);
+          else selectedTechs.add(name);
+          renderTechChips();
+          saveDraft();
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function getSelectedTechsText() {
+      const list = Array.from(selectedTechs);
+      const otro = document.getElementById("tecnicoOtro").value.trim();
+      if (otro) list.push(otro);
+      return list.join(", ");
+    }
+
+    function isCampaignMode() {
+      const t = document.getElementById("tipo").value;
+      return t === "Levantamiento topográfico" || t === "Prospección geofísica";
+    }
+
+    function updateFormMode() {
+      const t = document.getElementById("tipo").value;
+      const camp = isCampaignMode();
+      document.getElementById("cardEstacionMediciones").style.display = camp ? "none" : "block";
+      document.getElementById("cardEstacionEquipos").style.display = camp ? "none" : "block";
+      document.getElementById("cardCampana").style.display = camp ? "block" : "none";
+      document.getElementById("rowChkLimpieza").style.display = camp ? "none" : "flex";
+      document.getElementById("rowChkRemoto").style.display = camp ? "none" : "flex";
+      document.getElementById("wrapConfirmadoPor").style.display = camp ? "none" : "block";
+      document.getElementById("lblVentanaTrabajo").textContent = camp
+        ? "Trabajo en sitio / campaña (calendario/reloj local — se guarda también en UTC)"
+        : "Trabajo en la estación (calendario/reloj local — se guarda también en UTC)";
+      if (t === "Descarga de datos offline") {
+        document.getElementById("levantamientoBox").open = true;
+      }
+      if (t === "Prospección geofísica" && !document.getElementById("campanaMetodo").dataset.userSet) {
+        document.getElementById("campanaMetodo").value = "Geoeléctrica (ERT / SEV)";
+      } else if (t === "Levantamiento topográfico" && !document.getElementById("campanaMetodo").dataset.userSet) {
+        document.getElementById("campanaMetodo").value = "GNSS RTK";
+      }
+    }
+    document.getElementById("tipo").addEventListener("change", () => { updateFormMode(); saveDraft(); });
+    document.getElementById("campanaMetodo").addEventListener("change", (e) => { e.target.dataset.userSet = "1"; });
 
     function nowIsoUtc() {
       return new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -714,14 +840,17 @@
     function collectData() {
       const sel = document.getElementById("stationSelect").value;
       const code = sel === "OTRA" ? (document.getElementById("customStation").value.trim() || "SIN_COD") : sel;
-      return {
+      const camp = isCampaignMode();
+      const base = {
         formato: "RSA-CAMPO-MOVIL-v1",
         generado_utc: nowIsoUtc(),
+        modo_formulario: camp ? "campana_levantamiento" : "estacion",
         estacion_codigo: code.toUpperCase(),
         red: "UC",
         tipo_intervencion: document.getElementById("tipo").value,
         estado_final: document.getElementById("estadoFinal").value,
-        tecnicos: document.getElementById("tecnicos").value.trim(),
+        tecnicos: getSelectedTechsText(),
+        tecnicos_lista: Array.from(selectedTechs),
         inicio_estacion_local: document.getElementById("inicioLocal").value.trim(),
         fin_estacion_local: document.getElementById("finLocal").value.trim(),
         inicio_utc: localInputToUtcIso(document.getElementById("inicioLocal").value.trim()),
@@ -733,29 +862,6 @@
           retorno_utc: localInputToUtcIso(document.getElementById("retornoCampusLocal").value.trim())
         },
         gps_celular: document.getElementById("gpsCoords").value.trim(),
-        mediciones: {
-          v_bat_antes_v: document.getElementById("vBatAntes").value.trim(),
-          v_bat_despues_v: document.getElementById("vBatDespues").value.trim(),
-          panel_voc_i: document.getElementById("panelVal").value.trim(),
-          v_digitalizador_v: document.getElementById("vDig").value.trim(),
-          gps: document.getElementById("gpsInfo").value.trim(),
-          masas_z_n_e_pct: document.getElementById("masas").value.trim(),
-          senal_rf: document.getElementById("senalRf").value.trim(),
-          tierra_ohm: document.getElementById("tierraOhm").value.trim()
-        },
-        equipos_cambiados: document.getElementById("equiposCambiados").value.trim(),
-        levantamiento_info_doc13: {
-          detalle: document.getElementById("levantamientoDetalle").value.trim(),
-          respaldo_doble_verificado: document.getElementById("chkRespaldoDoble").checked
-        },
-        requiere_metadatos_doc05: document.getElementById("reqMetadatos").checked,
-        checklist: {
-          seguridad_ok: document.getElementById("chkSeguridad").checked,
-          limpieza_sellado_ok: document.getElementById("chkLimpieza").checked,
-          confirmacion_remota_ok: document.getElementById("chkRemoto").checked,
-          fotos_tomadas: document.getElementById("chkFotos").checked
-        },
-        confirmado_por: document.getElementById("confirmadoPor").value.trim(),
         actividades_y_notas: document.getElementById("actividades").value.trim(),
         evidencias_multimedia: {
           audio_archivo: mediaState.audioName || null,
@@ -764,10 +870,49 @@
           fotos_referenciadas: mediaState.photoNames
         }
       };
+
+      if (camp) {
+        base.campana_doc13 = {
+          sitio_proyecto: document.getElementById("campanaSitio").value.trim(),
+          metodo_equipo: document.getElementById("campanaMetodo").value,
+          cantidad_perfiles_o_puntos: document.getElementById("campanaCantidad").value.trim(),
+          geometria_datum_archivos: document.getElementById("campanaDetalle").value.trim()
+        };
+        base.requiere_metadatos_doc05 = document.getElementById("chkActualizaCoords").checked;
+        base.checklist = {
+          seguridad_ok: document.getElementById("chkSeguridad").checked,
+          fotos_tomadas: document.getElementById("chkFotos").checked
+        };
+      } else {
+        base.mediciones = {
+          v_bat_antes_v: document.getElementById("vBatAntes").value.trim(),
+          v_bat_despues_v: document.getElementById("vBatDespues").value.trim(),
+          panel_voc_i: document.getElementById("panelVal").value.trim(),
+          v_digitalizador_v: document.getElementById("vDig").value.trim(),
+          gps: document.getElementById("gpsInfo").value.trim(),
+          masas_z_n_e_pct: document.getElementById("masas").value.trim(),
+          senal_rf: document.getElementById("senalRf").value.trim(),
+          tierra_ohm: document.getElementById("tierraOhm").value.trim()
+        };
+        base.equipos_cambiados = document.getElementById("equiposCambiados").value.trim();
+        base.levantamiento_info_doc13 = {
+          detalle: document.getElementById("levantamientoDetalle").value.trim(),
+          respaldo_doble_verificado: document.getElementById("chkRespaldoDoble").checked
+        };
+        base.requiere_metadatos_doc05 = document.getElementById("reqMetadatos").checked;
+        base.checklist = {
+          seguridad_ok: document.getElementById("chkSeguridad").checked,
+          limpieza_sellado_ok: document.getElementById("chkLimpieza").checked,
+          confirmacion_remota_ok: document.getElementById("chkRemoto").checked,
+          fotos_tomadas: document.getElementById("chkFotos").checked
+        };
+        base.confirmado_por = document.getElementById("confirmadoPor").value.trim();
+      }
+      return base;
     }
 
     function saveDraft() {
-      const state = {};
+      const state = { selectedTechs: Array.from(selectedTechs) };
       fieldIds.forEach(id => state[id] = document.getElementById(id).value);
       checkIds.forEach(id => state[id] = document.getElementById(id).checked);
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
@@ -776,13 +921,17 @@
     function loadDraft() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const state = JSON.parse(raw);
-        fieldIds.forEach(id => { if (state[id] !== undefined) document.getElementById(id).value = state[id]; });
-        checkIds.forEach(id => { if (state[id] !== undefined) document.getElementById(id).checked = state[id]; });
-        document.getElementById("customStationWrap").style.display =
-          document.getElementById("stationSelect").value === "OTRA" ? "block" : "none";
+        if (raw) {
+          const state = JSON.parse(raw);
+          if (Array.isArray(state.selectedTechs)) selectedTechs = new Set(state.selectedTechs);
+          fieldIds.forEach(id => { if (state[id] !== undefined) document.getElementById(id).value = state[id]; });
+          checkIds.forEach(id => { if (state[id] !== undefined) document.getElementById(id).checked = state[id]; });
+        }
       } catch {}
+      renderTechChips();
+      updateFormMode();
+      document.getElementById("customStationWrap").style.display =
+        document.getElementById("stationSelect").value === "OTRA" ? "block" : "none";
     }
 
     [...fieldIds, ...checkIds].forEach(id => {
@@ -1108,17 +1257,23 @@
 
     async function copyWhatsapp() {
       const d = collectData();
-      const msg = [
-        `*REGISTRO CAMPO RSA — UC.${d.estacion_codigo}*`,
+      const lines = [
+        `*REGISTRO CAMPO RSA — ${d.modo_formulario === "campana_levantamiento" ? (d.campana_doc13.sitio_proyecto || "UC." + d.estacion_codigo) : "UC." + d.estacion_codigo}*`,
         `Tipo: ${d.tipo_intervencion} | Estado: ${d.estado_final}`,
         `Ventana UTC: ${d.inicio_utc || "-"} a ${d.fin_utc || "-"}`,
-        `Técnicos: ${d.tecnicos || "-"}`,
-        `Batería: ${d.mediciones.v_bat_antes_v || "-"} V → ${d.mediciones.v_bat_despues_v || "-"} V | Panel: ${d.mediciones.panel_voc_i || "-"}`,
-        `GPS: ${d.mediciones.gps || "-"} | Masas: ${d.mediciones.masas_z_n_e_pct || "-"}`,
-        `Cambios equipo: ${d.equipos_cambiados || "Ninguno"} | DOC-05: ${d.requiere_metadatos_doc05 ? "SÍ" : "No"}`,
-        `Confirmado por: ${d.confirmado_por || "-"}`,
-        `Notas: ${d.actividades_y_notas || "-"}`
-      ].join("\n");
+        `Técnicos: ${d.tecnicos || "-"}`
+      ];
+      if (d.modo_formulario === "campana_levantamiento") {
+        lines.push(`Método: ${d.campana_doc13.metodo_equipo} | Perfiles/Puntos: ${d.campana_doc13.cantidad_perfiles_o_puntos || "-"}`);
+        lines.push(`Detalle: ${d.campana_doc13.geometria_datum_archivos || "-"} | DOC-05: ${d.requiere_metadatos_doc05 ? "SÍ" : "No"}`);
+      } else {
+        lines.push(`Batería: ${d.mediciones.v_bat_antes_v || "-"} V → ${d.mediciones.v_bat_despues_v || "-"} V | Panel: ${d.mediciones.panel_voc_i || "-"}`);
+        lines.push(`GPS: ${d.mediciones.gps || "-"} | Masas: ${d.mediciones.masas_z_n_e_pct || "-"}`);
+        lines.push(`Cambios equipo: ${d.equipos_cambiados || "Ninguno"} | DOC-05: ${d.requiere_metadatos_doc05 ? "SÍ" : "No"}`);
+        lines.push(`Confirmado por: ${d.confirmado_por || "-"}`);
+      }
+      lines.push(`Notas: ${d.actividades_y_notas || "-"}`);
+      const msg = lines.join("\n");
       try {
         await navigator.clipboard.writeText(msg);
         showToast("Resumen copiado para WhatsApp");
@@ -1130,6 +1285,8 @@
     function clearForm() {
       if (!confirm("¿Limpiar todos los campos del formulario?")) return;
       localStorage.removeItem(STORAGE_KEY);
+      selectedTechs.clear();
+      renderTechChips();
       fieldIds.forEach(id => {
         const el = document.getElementById(id);
         if (el.tagName === "SELECT") el.selectedIndex = 0;
@@ -1143,6 +1300,7 @@
       document.getElementById("videoPreviewBox").style.display = "none";
       document.getElementById("photosMeta").textContent = "";
       document.getElementById("customStationWrap").style.display = "none";
+      updateFormMode();
       showToast("Formulario limpio");
     }
 

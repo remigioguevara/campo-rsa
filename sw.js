@@ -1,5 +1,5 @@
-const CACHE_NAME = "rsa-campo-movil-v4";
-const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
+const CACHE_NAME = "rsa-campo-movil-v5";
+const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg", "./logo_rsa.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

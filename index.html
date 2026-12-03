@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
   <link rel="manifest" href="./manifest.json" />
-  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="./logo_rsa.png" type="image/png" />
+  <link rel="apple-touch-icon" href="./logo_rsa.png" />
   <meta name="theme-color" content="#0f4c81" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <title>Registro de Campo Móvil — RSA (Offline)</title>
@@ -32,14 +33,91 @@
     header {
       background: linear-gradient(135deg, #0f4c81, #0b6b78);
       color: #fff;
-      padding: 16px;
+      padding: 12px 14px;
       position: sticky;
       top: 0;
       z-index: 10;
       box-shadow: 0 2px 10px rgba(0,0,0,0.15);
     }
-    header h1 { margin: 0; font-size: 1.15rem; }
-    header small { opacity: 0.9; font-size: 0.8rem; }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .header-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .header-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 9px;
+      background: #fff;
+      object-fit: contain;
+      padding: 2px;
+      flex-shrink: 0;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+    }
+    .help-btn {
+      border: 1px solid rgba(255,255,255,0.45);
+      background: rgba(255,255,255,0.16);
+      color: #fff;
+      border-radius: 999px;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #fff;
+      color: var(--text);
+      border-radius: 14px;
+      max-width: 560px;
+      width: 100%;
+      max-height: 86vh;
+      overflow-y: auto;
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.28);
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+    .modal-head h3 { margin: 0; font-size: 1rem; color: var(--primary); }
+    .modal-section {
+      background: #f6f9fd;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      font-size: 0.86rem;
+      line-height: 1.45;
+    }
+    .modal-section h4 { margin: 0 0 6px; font-size: 0.9rem; color: var(--primary); }
+    .modal-section ul { margin: 4px 0 0; padding-left: 18px; }
+    .modal-section li { margin-bottom: 4px; }
+    header h1 { margin: 0; font-size: 1.08rem; }
+    header small { opacity: 0.9; font-size: 0.78rem; }
     .container {
       max-width: 640px;
       margin: 14px auto;
@@ -236,10 +314,56 @@
 </head>
 <body>
   <header>
-    <h1>📡 Registro de Campo Móvil — RSA (UC)</h1>
-    <small>100% Offline • Autoguardado local activo</small>
+    <div class="header-top">
+      <div class="header-brand">
+        <img class="header-logo" src="./logo_rsa.png" alt="Logo RSA" onerror="this.style.display='none'" />
+        <div>
+          <h1>Registro de Campo — RSA (UC)</h1>
+          <small>100% Offline • Autoguardado activo</small>
+        </div>
+      </div>
+      <button type="button" class="help-btn" onclick="openHelpModal()">❓ Ayuda</button>
+    </div>
     <div><span class="status-pill" id="utcClock">UTC: --</span> <span class="status-pill" id="offlineBadge">⏳ Preparando modo sin internet...</span></div>
   </header>
+
+  <div class="modal-backdrop" id="helpModal" onclick="if(event.target===this) closeHelpModal()">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>❓ Guía Rápida de Campo — RSA</h3>
+        <button type="button" class="btn btn-soft" style="width:auto; padding:6px 10px;" onclick="closeHelpModal()">✕ Cerrar</button>
+      </div>
+
+      <div class="modal-section">
+        <h4>🚗 App recomendada para trayectoria GPS (Talento Humano / Viáticos)</h4>
+        <p style="margin:0 0 6px;">Esta app web no puede grabar GPS con la pantalla apagada. Para registrar automáticamente salida/retorno del <strong>Campus Central UCuenca</strong> y horas en cada estación sin acordarte de marcar hitos, instala una de estas apps gratuitas (sin suscripción y sin internet):</p>
+        <ul>
+          <li><strong>Android (Recomendada):</strong> <strong>Geo Tracker</strong> (Play Store) — botón rojo <em>Grabar</em> al salir de UCuenca → <em>Detener</em> al regresar → <em>Compartir como GPX</em>.</li>
+          <li><strong>Android (Ultra liviana):</strong> <strong>GPS Logger</strong> (BasicAirData, open-source) — mínimo consumo de batería para giras largas → exporta <code>.gpx</code>.</li>
+          <li><strong>iPhone (iOS):</strong> <strong>Open GPX Tracker</strong> o <strong>OsmAnd</strong> → exporta <code>.gpx</code>.</li>
+        </ul>
+        <p style="margin:6px 0 0; font-size:0.82rem; color:var(--muted);">Sube el archivo <code>.gpx</code> a la carpeta <code>campo_movil/</code> en Google Drive y el agente llenará el Informe de Talento Humano y Viáticos (<code>DOC-12</code>) automáticamente.</p>
+      </div>
+
+      <div class="modal-section">
+        <h4>📡 Cómo usar esta app en campo sin señal</h4>
+        <ul>
+          <li><strong>Modo adaptativo:</strong> si eliges <em>Topografía</em> o <em>Prospección geofísica</em>, se ocultan automáticamente voltajes/baterías y aparece la tarjeta de campaña (<code>DOC-13</code>).</li>
+          <li><strong>Lluvia / guantes:</strong> usa los botones <strong>− / +</strong> en voltajes, <strong>🎙️ Dictar</strong> o <strong>⏺️ Grabar audio</strong> (el agente transcribe el audio automáticamente).</li>
+          <li><strong>Envío sin señal:</strong> toca <em>Enviar directo a Google Drive</em>. Si no hay señal, se guarda en cola en tu celular y lo envías con 1 toque al recuperar cobertura.</li>
+        </ul>
+      </div>
+
+      <div class="modal-section" style="margin-bottom:0;">
+        <h4>⚠️ Recordatorios de seguridad y datos</h4>
+        <ul>
+          <li>Bloquea las masas antes de mover o transportar sensores de banda ancha.</li>
+          <li>En bajada de datos offline, verifica <strong>respaldo doble</strong> antes de formatear tarjetas SD/CF.</li>
+          <li>Confirma recepción en tiempo real con el centro de datos antes de cerrar la estación.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
 
   <div class="container">
     <!-- 1. IDENTIFICACIÓN -->
@@ -623,6 +747,14 @@
       document.getElementById("utcClock").textContent = "UTC actual: " + nowIsoUtc();
     }, 1000);
     document.getElementById("utcClock").textContent = "UTC actual: " + nowIsoUtc();
+
+    function openHelpModal() {
+      document.getElementById("helpModal").classList.add("open");
+    }
+
+    function closeHelpModal() {
+      document.getElementById("helpModal").classList.remove("open");
+    }
 
     function showToast(msg) {
       const t = document.getElementById("toast");

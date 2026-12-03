@@ -1,4 +1,4 @@
-const CACHE_NAME = "rsa-campo-movil-v3";
+const CACHE_NAME = "rsa-campo-movil-v4";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -15,8 +15,20 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// Network-First con respaldo offline automático:
+// - Con internet: siempre descarga la última versión y actualiza la copia local.
+// - Sin internet (en campo): abre al instante la copia guardada en el celular.
 self.addEventListener("fetch", (event) => {
+  if (event.request.method !== "GET") return;
   event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
+    fetch(event.request)
+      .then((networkResp) => {
+        if (networkResp && networkResp.status === 200) {
+          const copy = networkResp.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
+        return networkResp;
+      })
+      .catch(() => caches.match(event.request))
   );
 });

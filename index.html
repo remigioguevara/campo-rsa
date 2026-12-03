@@ -261,6 +261,9 @@
             <option value="Mantenimiento Correctivo">Correctivo (DOC-10)</option>
             <option value="Instalación">Instalación / Alta (DOC-07)</option>
             <option value="Desinstalación">Desinstalación / Retiro (DOC-11)</option>
+            <option value="Descarga de datos offline">Bajada datos offline (DOC-13)</option>
+            <option value="Levantamiento topográfico">Topografía / Geodesia (DOC-13)</option>
+            <option value="Prospección geofísica">Prospección geofísica / geoeléctrica (DOC-13)</option>
           </select>
         </div>
         <div>
@@ -377,6 +380,20 @@
         <input type="checkbox" id="reqMetadatos" />
         <span><strong>Requiere actualizar StationXML / Matriz RSA (DOC-05)</strong> (cambio de sensor, digitalizador, ganancia, orientación o alta/baja)</span>
       </label>
+      <details id="levantamientoBox" style="margin-top:8px; font-size:0.84rem; background:#f6f9fd; border:1px solid var(--border); border-radius:8px; padding:8px 10px;">
+        <summary style="cursor:pointer; font-weight:600; color:var(--primary);">📂 Detalles de Bajada Offline / Topografía / Prospección (DOC-13)</summary>
+        <div class="row-1" style="margin-top:8px;">
+          <div class="label-flex">
+            <label for="levantamientoDetalle">Rango de fechas descargado (UTC), perfiles, equipo o archivos crudos</label>
+            <button type="button" class="mini-mic" onclick="toggleDictation('levantamientoDetalle', this)">🎙️ Dictar</button>
+          </div>
+          <textarea id="levantamientoDetalle" placeholder="Ej.: SD 32GB descargada del 2026-10-01 al 2026-12-03 UTC (4.2 GB miniSEED); o 2 perfiles ERT de 120 m..."></textarea>
+        </div>
+        <label class="check-row" style="padding:4px 0;">
+          <input type="checkbox" id="chkRespaldoDoble" />
+          <span><strong>Respaldo doble verificado</strong> antes de formatear/borrar tarjeta SD/CF</span>
+        </label>
+      </details>
     </div>
 
     <!-- 4. CHECKLIST Y NOTAS -->
@@ -469,9 +486,9 @@
       "stationSelect","customStation","tipo","estadoFinal","tecnicos",
       "inicioLocal","finLocal","salidaCampusLocal","retornoCampusLocal",
       "gpsCoords","vBatAntes","vBatDespues","panelVal","vDig","gpsInfo","masas","senalRf",
-      "tierraOhm","equiposCambiados","actividades","confirmadoPor"
+      "tierraOhm","equiposCambiados","levantamientoDetalle","actividades","confirmadoPor"
     ];
-    const checkIds = ["reqMetadatos","chkSeguridad","chkLimpieza","chkRemoto","chkFotos"];
+    const checkIds = ["reqMetadatos","chkRespaldoDoble","chkSeguridad","chkLimpieza","chkRemoto","chkFotos"];
 
     function nowIsoUtc() {
       return new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -727,6 +744,10 @@
           tierra_ohm: document.getElementById("tierraOhm").value.trim()
         },
         equipos_cambiados: document.getElementById("equiposCambiados").value.trim(),
+        levantamiento_info_doc13: {
+          detalle: document.getElementById("levantamientoDetalle").value.trim(),
+          respaldo_doble_verificado: document.getElementById("chkRespaldoDoble").checked
+        },
         requiere_metadatos_doc05: document.getElementById("reqMetadatos").checked,
         checklist: {
           seguridad_ok: document.getElementById("chkSeguridad").checked,

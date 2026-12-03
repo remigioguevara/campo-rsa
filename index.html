@@ -152,6 +152,50 @@
     }
     .btn-rec { background: #dc2626; color: #fff; font-size: 0.84rem; padding: 9px 10px; }
     .btn-rec.recording { background: #991b1b; animation: pulse 1.2s infinite; }
+    .stepper {
+      display: flex;
+      align-items: stretch;
+      gap: 4px;
+    }
+    .stepper input {
+      text-align: center;
+      padding: 10px 4px;
+      min-width: 0;
+    }
+    .step-btn {
+      width: 38px;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: #e8eff7;
+      color: var(--primary);
+      border-radius: 8px;
+      font-size: 1.15rem;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+      user-select: none;
+    }
+    .step-btn:active { background: var(--primary); color: #fff; }
+    .label-flex {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .label-flex label { margin-bottom: 0; }
+    .mini-mic {
+      border: none;
+      background: #e8eff7;
+      color: var(--primary);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .mini-mic.recording { background: #dc2626; color: #fff; animation: pulse 1.2s infinite; }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
     .toast {
       position: fixed;
@@ -233,18 +277,36 @@
         <label for="tecnicos">Técnico(s) en campo</label>
         <input id="tecnicos" type="text" placeholder="Nombres del equipo de campo" />
       </div>
+      <div class="row-1" style="margin-bottom:4px;">
+        <label style="color:var(--primary); font-size:0.82rem;">Trabajo en la estación (calendario/reloj local — se guarda también en UTC)</label>
+      </div>
       <div class="row">
         <div>
-          <label for="inicioUtc">Inicio (UTC)</label>
-          <input id="inicioUtc" type="text" placeholder="YYYY-MM-DDTHH:MM:SSZ" />
-          <button type="button" class="btn btn-soft" style="margin-top:6px;" onclick="setNow('inicioUtc')">⏱️ Marcar Inicio</button>
+          <label for="inicioLocal">Inicio en estación</label>
+          <input id="inicioLocal" type="datetime-local" />
+          <button type="button" class="btn btn-soft" style="margin-top:6px;" onclick="setNowLocal('inicioLocal')">⏱️ Marcar llegada ahora</button>
         </div>
         <div>
-          <label for="finUtc">Fin (UTC)</label>
-          <input id="finUtc" type="text" placeholder="YYYY-MM-DDTHH:MM:SSZ" />
-          <button type="button" class="btn btn-soft" style="margin-top:6px;" onclick="setNow('finUtc')">⏱️ Marcar Fin</button>
+          <label for="finLocal">Fin en estación</label>
+          <input id="finLocal" type="datetime-local" />
+          <button type="button" class="btn btn-soft" style="margin-top:6px;" onclick="setNowLocal('finLocal')">⏱️ Marcar salida ahora</button>
         </div>
       </div>
+      <details style="margin-bottom:10px; font-size:0.82rem; color:var(--muted); background:#f6f9fd; border:1px solid var(--border); border-radius:8px; padding:8px 10px;">
+        <summary style="cursor:pointer; font-weight:600; color:var(--primary);">🚗 Salida / Retorno Campus Central UCuenca (opcional si no grabas GPX)</summary>
+        <div class="row" style="margin-top:8px; margin-bottom:0;">
+          <div>
+            <label for="salidaCampusLocal">Salida UCuenca</label>
+            <input id="salidaCampusLocal" type="datetime-local" />
+            <button type="button" class="btn btn-soft" style="margin-top:6px;" onclick="setNowLocal('salidaCampusLocal')">⏱️ Salí ahora</button>
+          </div>
+          <div>
+            <label for="retornoCampusLocal">Retorno UCuenca</label>
+            <input id="retornoCampusLocal" type="datetime-local" />
+            <button type="button" class="btn btn-soft" style="margin-top:6px;" onclick="setNowLocal('retornoCampusLocal')">⏱️ Llegué ahora</button>
+          </div>
+        </div>
+      </details>
       <div class="row-1">
         <label for="gpsCoords">Coordenadas GPS celular (opcional)</label>
         <input id="gpsCoords" type="text" placeholder="Lat, Lon, Alt" />
@@ -256,12 +318,33 @@
     <div class="card">
       <h2>2. Mediciones Eléctricas, GPS y Sensor</h2>
       <div class="row">
-        <div><label>V batería ANTES (V)</label><input id="vBatAntes" type="text" inputmode="decimal" placeholder="12.1" /></div>
-        <div><label>V batería DESPUÉS (V)</label><input id="vBatDespues" type="text" inputmode="decimal" placeholder="13.4" /></div>
+        <div>
+          <label>V batería ANTES (V)</label>
+          <div class="stepper">
+            <button type="button" class="step-btn" onclick="stepNum('vBatAntes', -0.1, 12.2, 1)">−</button>
+            <input id="vBatAntes" type="number" step="0.1" inputmode="decimal" placeholder="12.1" />
+            <button type="button" class="step-btn" onclick="stepNum('vBatAntes', 0.1, 12.2, 1)">+</button>
+          </div>
+        </div>
+        <div>
+          <label>V batería DESPUÉS (V)</label>
+          <div class="stepper">
+            <button type="button" class="step-btn" onclick="stepNum('vBatDespues', -0.1, 13.2, 1)">−</button>
+            <input id="vBatDespues" type="number" step="0.1" inputmode="decimal" placeholder="13.4" />
+            <button type="button" class="step-btn" onclick="stepNum('vBatDespues', 0.1, 13.2, 1)">+</button>
+          </div>
+        </div>
       </div>
       <div class="row">
         <div><label>Panel Voc / I (V / A)</label><input id="panelVal" type="text" placeholder="21.4 V / 4.2 A" /></div>
-        <div><label>V en digitalizador (V)</label><input id="vDig" type="text" inputmode="decimal" placeholder="13.2" /></div>
+        <div>
+          <label>V en digitalizador (V)</label>
+          <div class="stepper">
+            <button type="button" class="step-btn" onclick="stepNum('vDig', -0.1, 13.0, 1)">−</button>
+            <input id="vDig" type="number" step="0.1" inputmode="decimal" placeholder="13.2" />
+            <button type="button" class="step-btn" onclick="stepNum('vDig', 0.1, 13.0, 1)">+</button>
+          </div>
+        </div>
       </div>
       <div class="row">
         <div><label>GPS (Lock / Sats / %)</label><input id="gpsInfo" type="text" placeholder="Locked / 9 / 100%" /></div>
@@ -269,7 +352,14 @@
       </div>
       <div class="row">
         <div><label>Señal RF / LTE (dBm)</label><input id="senalRf" type="text" placeholder="-88 dBm" /></div>
-        <div><label>Puesta a tierra (Ω)</label><input id="tierraOhm" type="text" inputmode="decimal" placeholder="6.5" /></div>
+        <div>
+          <label>Puesta a tierra (Ω)</label>
+          <div class="stepper">
+            <button type="button" class="step-btn" onclick="stepNum('tierraOhm', -0.5, 5.0, 1)">−</button>
+            <input id="tierraOhm" type="number" step="0.5" inputmode="decimal" placeholder="6.5" />
+            <button type="button" class="step-btn" onclick="stepNum('tierraOhm', 0.5, 5.0, 1)">+</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -277,7 +367,10 @@
     <div class="card">
       <h2>3. Cambios de Equipo / Repuestos</h2>
       <div class="row-1">
-        <label for="equiposCambiados">Equipos reemplazados, instalados o retirados (Modelo, Serie saliente → Serie entrante)</label>
+        <div class="label-flex">
+          <label for="equiposCambiados">Equipos reemplazados, instalados o retirados</label>
+          <button type="button" class="mini-mic" id="btnDictarEquipos" onclick="toggleDictation('equiposCambiados', this)">🎙️ Dictar</button>
+        </div>
         <textarea id="equiposCambiados" placeholder="Ej.: Batería AGM 12V 100Ah nueva; o Sensor Trillium S/N XXX → YYY"></textarea>
       </div>
       <label class="check-row">
@@ -296,7 +389,7 @@
       <div class="row-1" style="margin-top:10px;">
         <label for="actividades">Resumen de trabajos realizados y pendientes (texto o dictado por voz)</label>
         <div class="media-grid">
-          <button type="button" class="btn btn-soft" id="btnDictar" onclick="toggleDictation()">🎙️ Dictar a texto</button>
+          <button type="button" class="btn btn-soft" id="btnDictar" onclick="toggleDictation('actividades', this)">🎙️ Dictar a texto</button>
           <button type="button" class="btn btn-rec" id="btnRecAudio" onclick="toggleAudioRecord()">⏺️ Grabar audio</button>
         </div>
         <textarea id="actividades" placeholder="Puedes dictar con el botón superior, usar el micrófono del teclado, o simplemente grabar un audio (el agente lo transcribirá automáticamente al procesarlo)."></textarea>
@@ -373,7 +466,8 @@
     const CONFIG_KEY = "rsa_campo_upload_cfg_v1";
     const STORAGE_KEY = "rsa_campo_movil_borrador_v1";
     const fieldIds = [
-      "stationSelect","customStation","tipo","estadoFinal","tecnicos","inicioUtc","finUtc",
+      "stationSelect","customStation","tipo","estadoFinal","tecnicos",
+      "inicioLocal","finLocal","salidaCampusLocal","retornoCampusLocal",
       "gpsCoords","vBatAntes","vBatDespues","panelVal","vDig","gpsInfo","masas","senalRf",
       "tierraOhm","equiposCambiados","actividades","confirmadoPor"
     ];
@@ -394,10 +488,21 @@
       setTimeout(() => t.style.display = "none", 2200);
     }
 
-    function setNow(id) {
-      document.getElementById(id).value = nowIsoUtc();
+    function toLocalInputValue(date) {
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    function localInputToUtcIso(val) {
+      if (!val) return "";
+      const d = new Date(val);
+      return isNaN(d.getTime()) ? "" : d.toISOString().replace(/\.\d{3}Z$/, "Z");
+    }
+
+    function setNowLocal(id) {
+      document.getElementById(id).value = toLocalInputValue(new Date());
       saveDraft();
-      showToast("Hora UTC registrada");
+      showToast("Fecha y hora registradas");
     }
 
     function captureGps() {
@@ -438,33 +543,46 @@
       const sel = document.getElementById("stationSelect").value;
       const code = (sel === "OTRA" ? (document.getElementById("customStation").value.trim() || "SIN_COD") : sel)
         .toUpperCase().replace(/[^A-Z0-9_-]/g, "");
-      const datePart = (document.getElementById("inicioUtc").value.trim() || nowIsoUtc()).slice(0, 10);
+      const datePart = (localInputToUtcIso(document.getElementById("inicioLocal").value) || nowIsoUtc()).slice(0, 10);
       return `${datePart}_${code}`;
     }
 
-    function toggleDictation() {
+    let activeDictBtn = null;
+    let activeDictOrigLabel = "";
+
+    function stepNum(id, delta, defaultVal, decimals) {
+      const el = document.getElementById(id);
+      const cur = parseFloat(el.value);
+      const next = isNaN(cur) ? defaultVal : (cur + delta);
+      el.value = Math.max(0, next).toFixed(decimals);
+      saveDraft();
+    }
+
+    function toggleDictation(targetId = "actividades", btnEl = null) {
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRec) {
         showToast("Dictado web no soportado aquí: usa el micrófono del teclado o 'Grabar audio'");
         return;
       }
-      const btn = document.getElementById("btnDictar");
+      const btn = btnEl || document.getElementById("btnDictar");
       if (isDictating && recognition) {
         recognition.stop();
         return;
       }
+      activeDictBtn = btn;
+      activeDictOrigLabel = btn.textContent;
       recognition = new SpeechRec();
       recognition.lang = "es-EC";
       recognition.continuous = true;
       recognition.interimResults = false;
       recognition.onstart = () => {
         isDictating = true;
-        btn.textContent = "⏹️ Detener dictado";
-        btn.classList.add("btn-rec", "recording");
+        btn.textContent = "⏹️ Detener";
+        btn.classList.add("recording");
         showToast("Escuchando... habla ahora");
       };
       recognition.onresult = (event) => {
-        const area = document.getElementById("actividades");
+        const area = document.getElementById(targetId);
         let transcript = "";
         for (let i = event.resultIndex; i < event.results.length; i++) {
           if (event.results[i].isFinal) transcript += event.results[i][0].transcript.trim() + " ";
@@ -479,8 +597,10 @@
       };
       recognition.onend = () => {
         isDictating = false;
-        btn.textContent = "🎙️ Dictar a texto";
-        btn.classList.remove("btn-rec", "recording");
+        if (activeDictBtn) {
+          activeDictBtn.textContent = activeDictOrigLabel || "🎙️ Dictar";
+          activeDictBtn.classList.remove("recording");
+        }
       };
       try { recognition.start(); } catch { showToast("No se pudo iniciar el dictado"); }
     }
@@ -585,8 +705,16 @@
         tipo_intervencion: document.getElementById("tipo").value,
         estado_final: document.getElementById("estadoFinal").value,
         tecnicos: document.getElementById("tecnicos").value.trim(),
-        inicio_utc: document.getElementById("inicioUtc").value.trim(),
-        fin_utc: document.getElementById("finUtc").value.trim(),
+        inicio_estacion_local: document.getElementById("inicioLocal").value.trim(),
+        fin_estacion_local: document.getElementById("finLocal").value.trim(),
+        inicio_utc: localInputToUtcIso(document.getElementById("inicioLocal").value.trim()),
+        fin_utc: localInputToUtcIso(document.getElementById("finLocal").value.trim()),
+        gira_campus_ucuenca: {
+          salida_local: document.getElementById("salidaCampusLocal").value.trim(),
+          retorno_local: document.getElementById("retornoCampusLocal").value.trim(),
+          salida_utc: localInputToUtcIso(document.getElementById("salidaCampusLocal").value.trim()),
+          retorno_utc: localInputToUtcIso(document.getElementById("retornoCampusLocal").value.trim())
+        },
         gps_celular: document.getElementById("gpsCoords").value.trim(),
         mediciones: {
           v_bat_antes_v: document.getElementById("vBatAntes").value.trim(),

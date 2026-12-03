@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#0f4c81" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Registro de Campo Móvil — RSA (Offline)</title>
+  <style>
+    :root {
+      --bg: #f3f6fa;
+      --card: #ffffff;
+      --text: #162231;
+      --muted: #55667a;
+      --border: #d5dfeb;
+      --primary: #0f4c81;
+      --accent: #00897b;
+      --ok: #15803d;
+      --warn: #b45309;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 40px;
+    }
+    header {
+      background: linear-gradient(135deg, #0f4c81, #0b6b78);
+      color: #fff;
+      padding: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    header small { opacity: 0.9; font-size: 0.8rem; }
+    .container {
+      max-width: 640px;
+      margin: 14px auto;
+      padding: 0 12px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(15,76,129,0.05);
+    }
+    .card h2 {
+      margin: 0 0 10px;
+      font-size: 0.98rem;
+      color: var(--primary);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .row-1 { margin-bottom: 10px; }
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      background: #fafcfe;
+      color: var(--text);
+    }
+    textarea { min-height: 76px; resize: vertical; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 9px;
+      padding: 11px 14px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-soft { background: #e8eff7; color: var(--primary); font-size: 0.83rem; padding: 8px 10px; }
+    .btn-danger { background: #fee2e2; color: var(--danger); font-size: 0.85rem; }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 6px;
+      border-bottom: 1px solid #eef2f7;
+      font-size: 0.9rem;
+    }
+    .check-row:last-child { border-bottom: none; }
+    .check-row input[type="checkbox"] { width: 20px; height: 20px; flex-shrink: 0; }
+    .status-pill {
+      display: inline-block;
+      font-size: 0.75rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.2);
+      margin-top: 4px;
+    }
+    .actions { display: grid; gap: 10px; }
+    .media-box {
+      background: #f6f9fd;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 8px;
+    }
+    .media-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .media-preview {
+      margin-top: 8px;
+      display: none;
+    }
+    .media-preview audio, .media-preview video {
+      width: 100%;
+      border-radius: 8px;
+      margin-top: 6px;
+      max-height: 220px;
+    }
+    .media-meta {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 4px;
+      word-break: break-word;
+    }
+    .btn-rec { background: #dc2626; color: #fff; font-size: 0.84rem; padding: 9px 10px; }
+    .btn-rec.recording { background: #991b1b; animation: pulse 1.2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      display: none;
+      z-index: 99;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>📡 Registro de Campo Móvil — RSA (UC)</h1>
+    <small>100% Offline • Autoguardado local activo</small>
+    <div><span class="status-pill" id="utcClock">UTC: --</span> <span class="status-pill" id="offlineBadge">⏳ Preparando modo sin internet...</span></div>
+  </header>
+
+  <div class="container">
+    <!-- 1. IDENTIFICACIÓN -->
+    <div class="card">
+      <h2>1. Datos de la Intervención</h2>
+      <div class="row-1">
+        <label for="stationSelect">Estación RSA (o elige "Otra")</label>
+        <select id="stationSelect">
+          <option value="LABR">UC.LABR — Labrado</option>
+          <option value="CUSH">UC.CUSH — Cushinhuayco</option>
+          <option value="CHAI">UC.CHAI — Chanlud (Polaridad N)</option>
+          <option value="CHA1">UC.CHA1 — Chanlud Cima</option>
+          <option value="CHA2">UC.CHA2 — Chanlud Base</option>
+          <option value="CHAB">UC.CHAB — Etna Chanlud Base</option>
+          <option value="CHAC">UC.CHAC — Etna Chanlud Cima</option>
+          <option value="LAB1">UC.LAB1 — Labrado Presa</option>
+          <option value="LAB2">UC.LAB2 — Labrado Presa 2</option>
+          <option value="DPBA">UC.DPBA — Presa Daniel Palacios Base</option>
+          <option value="DPME">UC.DPME — Presa Daniel Palacios Medio</option>
+          <option value="DPCI">UC.DPCI — Presa Daniel Palacios Cima</option>
+          <option value="MABA">UC.MABA — Presa Mazar Base</option>
+          <option value="MACI">UC.MACI — Presa Mazar Cima</option>
+          <option value="MADE">UC.MADE — Presa Mazar Derecho</option>
+          <option value="OBSD">UC.OBSD — Obsidian</option>
+          <option value="UVER">UC.UVER — Universidad Vertical</option>
+          <option value="FLAD">UC.FLAD — Flandes</option>
+          <option value="TENG">UC.TENG — Tenguel</option>
+          <option value="PINA">UC.PINA — Piñas</option>
+          <option value="OTRA">Otra estación / Sitio nuevo...</option>
+        </select>
+      </div>
+      <div class="row-1" id="customStationWrap" style="display:none;">
+        <label for="customStation">Código / Nombre de estación</label>
+        <input id="customStation" type="text" placeholder="Ej. OCAT o Sitio Nuevo" />
+      </div>
+      <div class="row">
+        <div>
+          <label for="tipo">Tipo de trabajo</label>
+          <select id="tipo">
+            <option value="Mantenimiento Preventivo">Preventivo (DOC-10)</option>
+            <option value="Mantenimiento Correctivo">Correctivo (DOC-10)</option>
+            <option value="Instalación">Instalación / Alta (DOC-07)</option>
+            <option value="Desinstalación">Desinstalación / Retiro (DOC-11)</option>
+          </select>
+        </div>
+        <div>
+          <label for="estadoFinal">Estado al salir</label>
+          <select id="estadoFinal">
+            <option value="OPERATIVA">OPERATIVA</option>
+            <option value="OPERATIVA CON OBSERVACIONES">CON OBSERVACIONES</option>
+            <option value="FUERA DE SERVICIO">FUERA DE SERVICIO</option>
+            <option value="DESINSTALADA">DESINSTALADA</option>
+          </select>
+        </div>
+      </div>
+      <div class="row-1">
+        <label for="tecnicos">Técnico(s) en campo</label>
+        <input id="tecnicos" type="text" placeholder="Nombres del equipo de campo" />
+      </div>
+      <div class="row">
+        <div>
+          <label for="inicioUtc">Inicio (UTC)</label>
+          <input id="inicioUtc" type="text" placeholder="YYYY-MM-DDTHH:MM:SSZ" />
+          <button type="button" class="btn btn-soft" style="margin-top:6px;" onclick="setNow('inicioUtc')">⏱️ Marcar Inicio</button>
+        </div>
+        <div>
+          <label for="finUtc">Fin (UTC)</label>
+          <input id="finUtc" type="text" placeholder="YYYY-MM-DDTHH:MM:SSZ" />
+          <button type="button" class="btn btn-soft" style="margin-top:6px;" onclick="setNow('finUtc')">⏱️ Marcar Fin</button>
+        </div>
+      </div>
+      <div class="row-1">
+        <label for="gpsCoords">Coordenadas GPS celular (opcional)</label>
+        <input id="gpsCoords" type="text" placeholder="Lat, Lon, Alt" />
+        <button type="button" class="btn btn-soft" style="margin-top:6px;" onclick="captureGps()">📍 Capturar GPS del celular</button>
+      </div>
+    </div>
+
+    <!-- 2. MEDICIONES -->
+    <div class="card">
+      <h2>2. Mediciones Eléctricas, GPS y Sensor</h2>
+      <div class="row">
+        <div><label>V batería ANTES (V)</label><input id="vBatAntes" type="text" inputmode="decimal" placeholder="12.1" /></div>
+        <div><label>V batería DESPUÉS (V)</label><input id="vBatDespues" type="text" inputmode="decimal" placeholder="13.4" /></div>
+      </div>
+      <div class="row">
+        <div><label>Panel Voc / I (V / A)</label><input id="panelVal" type="text" placeholder="21.4 V / 4.2 A" /></div>
+        <div><label>V en digitalizador (V)</label><input id="vDig" type="text" inputmode="decimal" placeholder="13.2" /></div>
+      </div>
+      <div class="row">
+        <div><label>GPS (Lock / Sats / %)</label><input id="gpsInfo" type="text" placeholder="Locked / 9 / 100%" /></div>
+        <div><label>Masas Z / N / E (%)</label><input id="masas" type="text" placeholder="-5 / 8 / 3" /></div>
+      </div>
+      <div class="row">
+        <div><label>Señal RF / LTE (dBm)</label><input id="senalRf" type="text" placeholder="-88 dBm" /></div>
+        <div><label>Puesta a tierra (Ω)</label><input id="tierraOhm" type="text" inputmode="decimal" placeholder="6.5" /></div>
+      </div>
+    </div>
+
+    <!-- 3. EQUIPOS Y METADATOS -->
+    <div class="card">
+      <h2>3. Cambios de Equipo / Repuestos</h2>
+      <div class="row-1">
+        <label for="equiposCambiados">Equipos reemplazados, instalados o retirados (Modelo, Serie saliente → Serie entrante)</label>
+        <textarea id="equiposCambiados" placeholder="Ej.: Batería AGM 12V 100Ah nueva; o Sensor Trillium S/N XXX → YYY"></textarea>
+      </div>
+      <label class="check-row">
+        <input type="checkbox" id="reqMetadatos" />
+        <span><strong>Requiere actualizar StationXML / Matriz RSA (DOC-05)</strong> (cambio de sensor, digitalizador, ganancia, orientación o alta/baja)</span>
+      </label>
+    </div>
+
+    <!-- 4. CHECKLIST Y NOTAS -->
+    <div class="card">
+      <h2>4. Verificación Pre-Retiro y Actividades</h2>
+      <label class="check-row"><input type="checkbox" id="chkSeguridad" /><span>Seguridad verificada (EPP, desconexión segura, masas bloqueadas si hubo transporte)</span></label>
+      <label class="check-row"><input type="checkbox" id="chkLimpieza" /><span>Paneles limpios, maleza despejada, sellado de conectores y desecante revisado</span></label>
+      <label class="check-row"><input type="checkbox" id="chkRemoto" /><span>Confirmación remota con centro de datos: tiempo real, GPS y trazas OK</span></label>
+      <label class="check-row"><input type="checkbox" id="chkFotos" /><span>Fotografías antes/después y etiquetas de serie tomadas</span></label>
+      <div class="row-1" style="margin-top:10px;">
+        <label for="actividades">Resumen de trabajos realizados y pendientes (texto o dictado por voz)</label>
+        <div class="media-grid">
+          <button type="button" class="btn btn-soft" id="btnDictar" onclick="toggleDictation()">🎙️ Dictar a texto</button>
+          <button type="button" class="btn btn-rec" id="btnRecAudio" onclick="toggleAudioRecord()">⏺️ Grabar audio</button>
+        </div>
+        <textarea id="actividades" placeholder="Puedes dictar con el botón superior, usar el micrófono del teclado, o simplemente grabar un audio (el agente lo transcribirá automáticamente al procesarlo)."></textarea>
+        <div class="media-box">
+          <div class="media-grid">
+            <label class="btn btn-soft" style="margin:0; cursor:pointer;">
+              🎧 Audio nativo
+              <input id="audioFileInput" type="file" accept="audio/*" capture style="display:none;" onchange="handleMediaFile(this, 'audio')" />
+            </label>
+            <label class="btn btn-soft" style="margin:0; cursor:pointer;">
+              🎥 Grabar video
+              <input id="videoFileInput" type="file" accept="video/*" capture="environment" style="display:none;" onchange="handleMediaFile(this, 'video')" />
+            </label>
+          </div>
+          <label class="btn btn-soft" style="margin:0; cursor:pointer;">
+            📷 Tomar / adjuntar fotos de evidencia
+            <input id="photosFileInput" type="file" accept="image/*" multiple capture="environment" style="display:none;" onchange="handlePhotos(this)" />
+          </label>
+
+          <div id="audioPreviewBox" class="media-preview">
+            <div class="media-meta" id="audioMeta"></div>
+            <audio id="audioPlayer" controls></audio>
+            <button type="button" class="btn btn-soft" style="margin-top:6px;" onclick="downloadCaptured('audio')">💾 Guardar audio con nombre de estación</button>
+          </div>
+
+          <div id="videoPreviewBox" class="media-preview">
+            <div class="media-meta" id="videoMeta"></div>
+            <video id="videoPlayer" controls playsinline></video>
+            <button type="button" class="btn btn-soft" style="margin-top:6px;" onclick="downloadCaptured('video')">💾 Guardar video con nombre de estación</button>
+          </div>
+
+          <div id="photosMeta" class="media-meta"></div>
+        </div>
+      </div>
+      <div class="row-1">
+        <label for="confirmadoPor">Confirmado en centro de datos por</label>
+        <input id="confirmadoPor" type="text" placeholder="Nombre / SeisComP" />
+      </div>
+    </div>
+
+    <!-- 5. ACCIONES -->
+    <div class="card actions">
+      <button type="button" class="btn btn-primary" id="btnSendDrive" onclick="sendOrQueuePackage()">☁️ Enviar directo a Google Drive (campo_movil/)</button>
+      <div id="queueBox" style="display:none; background:#fff7ed; border:1px solid #fed7aa; border-radius:9px; padding:10px;">
+        <div id="queueInfo" style="font-size:0.85rem; color:#9a3412; font-weight:600; margin-bottom:6px;"></div>
+        <button type="button" class="btn btn-accent" onclick="flushOfflineQueue()">📤 Enviar visitas pendientes ahora</button>
+      </div>
+      <button type="button" class="btn btn-soft" onclick="downloadZipPackage()">📦 Guardar paquete local (.zip)</button>
+      <button type="button" class="btn btn-soft" onclick="copyWhatsapp()">📋 Copiar resumen para WhatsApp</button>
+      <button type="button" class="btn btn-danger" onclick="clearForm()">🗑️ Limpiar formulario (siguiente estación)</button>
+
+      <details style="margin-top:4px; font-size:0.82rem; color:var(--muted);">
+        <summary style="cursor:pointer; font-weight:600;">⚙️ Configuración de envío a Google Drive (solo administrador)</summary>
+        <div style="margin-top:8px; display:grid; gap:8px;">
+          <div>
+            <label for="cfgUploadUrl">URL del receptor Google Apps Script</label>
+            <input id="cfgUploadUrl" type="text" placeholder="https://script.google.com/macros/s/.../exec" onchange="saveUploadConfig()" />
+          </div>
+          <div>
+            <label for="cfgUploadPin">PIN del equipo</label>
+            <input id="cfgUploadPin" type="text" placeholder="RSA-2026" onchange="saveUploadConfig()" />
+          </div>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // Configuración por defecto (pega aquí tu URL de Google Apps Script una sola vez para todo el equipo)
+    const DEFAULT_UPLOAD_URL = "";
+    const DEFAULT_UPLOAD_PIN = "RSA-2026";
+    const CONFIG_KEY = "rsa_campo_upload_cfg_v1";
+    const STORAGE_KEY = "rsa_campo_movil_borrador_v1";
+    const fieldIds = [
+      "stationSelect","customStation","tipo","estadoFinal","tecnicos","inicioUtc","finUtc",
+      "gpsCoords","vBatAntes","vBatDespues","panelVal","vDig","gpsInfo","masas","senalRf",
+      "tierraOhm","equiposCambiados","actividades","confirmadoPor"
+    ];
+    const checkIds = ["reqMetadatos","chkSeguridad","chkLimpieza","chkRemoto","chkFotos"];
+
+    function nowIsoUtc() {
+      return new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
+    }
+    setInterval(() => {
+      document.getElementById("utcClock").textContent = "UTC actual: " + nowIsoUtc();
+    }, 1000);
+    document.getElementById("utcClock").textContent = "UTC actual: " + nowIsoUtc();
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      setTimeout(() => t.style.display = "none", 2200);
+    }
+
+    function setNow(id) {
+      document.getElementById(id).value = nowIsoUtc();
+      saveDraft();
+      showToast("Hora UTC registrada");
+    }
+
+    function captureGps() {
+      if (!navigator.geolocation) { showToast("GPS no disponible en este navegador"); return; }
+      showToast("Obteniendo coordenadas...");
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const c = pos.coords;
+          const alt = c.altitude != null ? Math.round(c.altitude) + " m" : "s/d";
+          document.getElementById("gpsCoords").value = `${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)}, alt ${alt}`;
+          saveDraft();
+          showToast("Coordenadas capturadas");
+        },
+        () => showToast("No se pudo obtener GPS (verifica permisos)"),
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    document.getElementById("stationSelect").addEventListener("change", (e) => {
+      document.getElementById("customStationWrap").style.display = e.target.value === "OTRA" ? "block" : "none";
+      saveDraft();
+    });
+
+    const mediaState = {
+      audioBlob: null,
+      audioName: "",
+      videoBlob: null,
+      videoName: "",
+      photoFiles: [],
+      photoNames: []
+    };
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let recognition = null;
+    let isDictating = false;
+
+    function getStationPrefix() {
+      const sel = document.getElementById("stationSelect").value;
+      const code = (sel === "OTRA" ? (document.getElementById("customStation").value.trim() || "SIN_COD") : sel)
+        .toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+      const datePart = (document.getElementById("inicioUtc").value.trim() || nowIsoUtc()).slice(0, 10);
+      return `${datePart}_${code}`;
+    }
+
+    function toggleDictation() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        showToast("Dictado web no soportado aquí: usa el micrófono del teclado o 'Grabar audio'");
+        return;
+      }
+      const btn = document.getElementById("btnDictar");
+      if (isDictating && recognition) {
+        recognition.stop();
+        return;
+      }
+      recognition = new SpeechRec();
+      recognition.lang = "es-EC";
+      recognition.continuous = true;
+      recognition.interimResults = false;
+      recognition.onstart = () => {
+        isDictating = true;
+        btn.textContent = "⏹️ Detener dictado";
+        btn.classList.add("btn-rec", "recording");
+        showToast("Escuchando... habla ahora");
+      };
+      recognition.onresult = (event) => {
+        const area = document.getElementById("actividades");
+        let transcript = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) transcript += event.results[i][0].transcript.trim() + " ";
+        }
+        if (transcript) {
+          area.value = (area.value ? area.value.trim() + "\n" : "") + transcript.trim();
+          saveDraft();
+        }
+      };
+      recognition.onerror = () => {
+        showToast("Sin señal o permiso para dictado web: usa 'Grabar audio' o 'Audio nativo'");
+      };
+      recognition.onend = () => {
+        isDictating = false;
+        btn.textContent = "🎙️ Dictar a texto";
+        btn.classList.remove("btn-rec", "recording");
+      };
+      try { recognition.start(); } catch { showToast("No se pudo iniciar el dictado"); }
+    }
+
+    async function toggleAudioRecord() {
+      const btn = document.getElementById("btnRecAudio");
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast("Usa el botón '🎧 Audio nativo' en este dispositivo");
+        document.getElementById("audioFileInput").click();
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) audioChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          stream.getTracks().forEach(t => t.stop());
+          const mime = mediaRecorder.mimeType || "audio/webm";
+          const ext = mime.includes("mp4") ? "m4a" : (mime.includes("ogg") ? "ogg" : "webm");
+          const blob = new Blob(audioChunks, { type: mime });
+          setCapturedMedia("audio", blob, `${getStationPrefix()}_audio.${ext}`);
+          btn.textContent = "⏺️ Grabar audio";
+          btn.classList.remove("recording");
+          showToast("Audio grabado (listo para guardar)");
+        };
+        mediaRecorder.start();
+        btn.textContent = "⏹️ Detener audio";
+        btn.classList.add("recording");
+        showToast("Grabando audio de campo...");
+      } catch {
+        showToast("Permiso bloqueado en archivo local: abriendo 'Audio nativo'");
+        document.getElementById("audioFileInput").click();
+      }
+    }
+
+    function handleMediaFile(input, kind) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const ext = (file.name.split(".").pop() || (kind === "audio" ? "m4a" : "mp4")).toLowerCase();
+      setCapturedMedia(kind, file, `${getStationPrefix()}_${kind}.${ext}`);
+      showToast(kind === "audio" ? "Audio adjuntado" : "Video de constancia adjuntado");
+    }
+
+    function setCapturedMedia(kind, blob, suggestedName) {
+      const url = URL.createObjectURL(blob);
+      const mb = (blob.size / (1024 * 1024)).toFixed(2);
+      if (kind === "audio") {
+        mediaState.audioBlob = blob;
+        mediaState.audioName = suggestedName;
+        document.getElementById("audioPlayer").src = url;
+        document.getElementById("audioMeta").textContent = `🎧 Audio listo: ${suggestedName} (${mb} MB) — El agente lo transcribirá al subirlo a campo_movil/.`;
+        document.getElementById("audioPreviewBox").style.display = "block";
+      } else {
+        mediaState.videoBlob = blob;
+        mediaState.videoName = suggestedName;
+        document.getElementById("videoPlayer").src = url;
+        document.getElementById("videoMeta").textContent = `🎥 Video de constancia listo: ${suggestedName} (${mb} MB)`;
+        document.getElementById("videoPreviewBox").style.display = "block";
+      }
+    }
+
+    function handlePhotos(input) {
+      const files = Array.from(input.files || []);
+      mediaState.photoFiles = files;
+      mediaState.photoNames = files.map((f, idx) => {
+        const ext = (f.name.split(".").pop() || "jpg").toLowerCase();
+        return `fotos/foto_${String(idx + 1).padStart(2, "0")}.${ext}`;
+      });
+      document.getElementById("photosMeta").textContent = files.length
+        ? `📷 ${files.length} foto(s) listas para el .zip (${files.map(f => f.name).join(", ")})`
+        : "";
+    }
+
+    function downloadCaptured(kind) {
+      const blob = kind === "audio" ? mediaState.audioBlob : mediaState.videoBlob;
+      const name = kind === "audio" ? mediaState.audioName : mediaState.videoName;
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Guardado: ${name}`);
+    }
+
+    function collectData() {
+      const sel = document.getElementById("stationSelect").value;
+      const code = sel === "OTRA" ? (document.getElementById("customStation").value.trim() || "SIN_COD") : sel;
+      return {
+        formato: "RSA-CAMPO-MOVIL-v1",
+        generado_utc: nowIsoUtc(),
+        estacion_codigo: code.toUpperCase(),
+        red: "UC",
+        tipo_intervencion: document.getElementById("tipo").value,
+        estado_final: document.getElementById("estadoFinal").value,
+        tecnicos: document.getElementById("tecnicos").value.trim(),
+        inicio_utc: document.getElementById("inicioUtc").value.trim(),
+        fin_utc: document.getElementById("finUtc").value.trim(),
+        gps_celular: document.getElementById("gpsCoords").value.trim(),
+        mediciones: {
+          v_bat_antes_v: document.getElementById("vBatAntes").value.trim(),
+          v_bat_despues_v: document.getElementById("vBatDespues").value.trim(),
+          panel_voc_i: document.getElementById("panelVal").value.trim(),
+          v_digitalizador_v: document.getElementById("vDig").value.trim(),
+          gps: document.getElementById("gpsInfo").value.trim(),
+          masas_z_n_e_pct: document.getElementById("masas").value.trim(),
+          senal_rf: document.getElementById("senalRf").value.trim(),
+          tierra_ohm: document.getElementById("tierraOhm").value.trim()
+        },
+        equipos_cambiados: document.getElementById("equiposCambiados").value.trim(),
+        requiere_metadatos_doc05: document.getElementById("reqMetadatos").checked,
+        checklist: {
+          seguridad_ok: document.getElementById("chkSeguridad").checked,
+          limpieza_sellado_ok: document.getElementById("chkLimpieza").checked,
+          confirmacion_remota_ok: document.getElementById("chkRemoto").checked,
+          fotos_tomadas: document.getElementById("chkFotos").checked
+        },
+        confirmado_por: document.getElementById("confirmadoPor").value.trim(),
+        actividades_y_notas: document.getElementById("actividades").value.trim(),
+        evidencias_multimedia: {
+          audio_archivo: mediaState.audioName || null,
+          transcripcion_pendiente_agente: Boolean(mediaState.audioName),
+          video_constancia_archivo: mediaState.videoName || null,
+          fotos_referenciadas: mediaState.photoNames
+        }
+      };
+    }
+
+    function saveDraft() {
+      const state = {};
+      fieldIds.forEach(id => state[id] = document.getElementById(id).value);
+      checkIds.forEach(id => state[id] = document.getElementById(id).checked);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+    }
+
+    function loadDraft() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const state = JSON.parse(raw);
+        fieldIds.forEach(id => { if (state[id] !== undefined) document.getElementById(id).value = state[id]; });
+        checkIds.forEach(id => { if (state[id] !== undefined) document.getElementById(id).checked = state[id]; });
+        document.getElementById("customStationWrap").style.display =
+          document.getElementById("stationSelect").value === "OTRA" ? "block" : "none";
+      } catch {}
+    }
+
+    [...fieldIds, ...checkIds].forEach(id => {
+      const el = document.getElementById(id);
+      el.addEventListener("input", saveDraft);
+      el.addEventListener("change", saveDraft);
+    });
+    loadDraft();
+
+    // Empaquetador ZIP nativo (método STORE, sin dependencias externas, 100% offline)
+    const CRC_TABLE = (() => {
+      const t = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        t[i] = c >>> 0;
+      }
+      return t;
+    })();
+
+    function crc32(bytes) {
+      let c = 0xffffffff;
+      for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+      return (c ^ 0xffffffff) >>> 0;
+    }
+
+    function buildZipBlob(entries) {
+      const enc = new TextEncoder();
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+
+      for (const entry of entries) {
+        const nameBytes = enc.encode(entry.name);
+        const data = entry.bytes;
+        const crc = crc32(data);
+
+        const lh = new ArrayBuffer(30);
+        const lv = new DataView(lh);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true); // UTF-8
+        lv.setUint16(8, 0, true);      // STORE
+        lv.setUint16(10, 0, true);
+        lv.setUint16(12, 0, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, data.length, true);
+        lv.setUint32(22, data.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+
+        localParts.push(new Uint8Array(lh), nameBytes, data);
+
+        const ch = new ArrayBuffer(46);
+        const cv = new DataView(ch);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, 0, true);
+        cv.setUint16(14, 0, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, data.length, true);
+        cv.setUint32(24, data.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+
+        centralParts.push(new Uint8Array(ch), nameBytes);
+        offset += 30 + nameBytes.length + data.length;
+      }
+
+      const centralSize = centralParts.reduce((s, p) => s + p.length, 0);
+      const eocd = new ArrayBuffer(22);
+      const ev = new DataView(eocd);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(4, 0, true);
+      ev.setUint16(6, 0, true);
+      ev.setUint16(8, entries.length, true);
+      ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, offset, true);
+      ev.setUint16(20, 0, true);
+
+      return new Blob([...localParts, ...centralParts, new Uint8Array(eocd)], { type: "application/zip" });
+    }
+
+    async function createZipPayload() {
+      const data = collectData();
+      const prefix = getStationPrefix();
+      const entries = [];
+      const enc = new TextEncoder();
+
+      if (mediaState.audioBlob) {
+        const ext = (mediaState.audioName.split(".").pop() || "webm").toLowerCase();
+        const audioZipName = `audio_campo.${ext}`;
+        data.evidencias_multimedia.audio_archivo = audioZipName;
+        entries.push({ name: audioZipName, bytes: new Uint8Array(await mediaState.audioBlob.arrayBuffer()) });
+      }
+      if (mediaState.videoBlob) {
+        const ext = (mediaState.videoName.split(".").pop() || "mp4").toLowerCase();
+        const videoZipName = `video_constancia.${ext}`;
+        data.evidencias_multimedia.video_constancia_archivo = videoZipName;
+        entries.push({ name: videoZipName, bytes: new Uint8Array(await mediaState.videoBlob.arrayBuffer()) });
+      }
+      for (let i = 0; i < mediaState.photoFiles.length; i++) {
+        const f = mediaState.photoFiles[i];
+        const zipPath = mediaState.photoNames[i];
+        entries.push({ name: zipPath, bytes: new Uint8Array(await f.arrayBuffer()) });
+      }
+
+      entries.unshift({ name: "registro.json", bytes: enc.encode(JSON.stringify(data, null, 2)) });
+      return {
+        filename: `${prefix}_visita.zip`,
+        blob: buildZipBlob(entries),
+        count: entries.length
+      };
+    }
+
+    // Cola offline en IndexedDB (soporta audio/video/fotos sin límite de 5 MB)
+    function openQueueDb() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open("rsa_campo_queue_db", 1);
+        req.onupgradeneeded = () => {
+          if (!req.result.objectStoreNames.contains("pending")) {
+            req.result.createObjectStore("pending", { keyPath: "id", autoIncrement: true });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function queuePendingZip(filename, blob) {
+      const db = await openQueueDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("pending", "readwrite");
+        tx.objectStore("pending").add({ filename, blob, createdUtc: nowIsoUtc() });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function getPendingItems() {
+      try {
+        const db = await openQueueDb();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction("pending", "readonly");
+          const req = tx.objectStore("pending").getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+      } catch { return []; }
+    }
+
+    async function deletePendingItem(id) {
+      const db = await openQueueDb();
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction("pending", "readwrite");
+        tx.objectStore("pending").delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function refreshQueueUi() {
+      const items = await getPendingItems();
+      const box = document.getElementById("queueBox");
+      const info = document.getElementById("queueInfo");
+      if (items.length > 0) {
+        box.style.display = "block";
+        info.textContent = `⏳ ${items.length} visita(s) guardada(s) sin señal: ${items.map(i => i.filename).join(", ")}`;
+      } else {
+        box.style.display = "none";
+      }
+    }
+
+    function getUploadConfig() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(CONFIG_KEY) || "{}");
+        return {
+          url: (saved.url || DEFAULT_UPLOAD_URL || "").trim(),
+          pin: (saved.pin || DEFAULT_UPLOAD_PIN || "").trim()
+        };
+      } catch {
+        return { url: DEFAULT_UPLOAD_URL, pin: DEFAULT_UPLOAD_PIN };
+      }
+    }
+
+    function saveUploadConfig() {
+      const url = document.getElementById("cfgUploadUrl").value.trim();
+      const pin = document.getElementById("cfgUploadPin").value.trim();
+      try { localStorage.setItem(CONFIG_KEY, JSON.stringify({ url, pin })); } catch {}
+      showToast("Configuración guardada");
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(String(reader.result).split(",")[1] || "");
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    async function uploadZipToDrive(filename, blob) {
+      const cfg = getUploadConfig();
+      if (!cfg.url) throw new Error("NO_URL");
+      if (blob.size > 25 * 1024 * 1024) throw new Error("TOO_LARGE");
+      const base64 = await blobToBase64(blob);
+      const resp = await fetch(cfg.url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ pin: cfg.pin, filename, mimeType: "application/zip", base64 })
+      });
+      const json = await resp.json();
+      if (!json.ok) throw new Error(json.error || "Error del servidor");
+      return json;
+    }
+
+    async function sendOrQueuePackage() {
+      const btn = document.getElementById("btnSendDrive");
+      const orig = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = "⏳ Empaquetando y enviando...";
+      try {
+        const pkg = await createZipPayload();
+        const cfg = getUploadConfig();
+        if (!cfg.url) {
+          showToast("Aún no se configuró la URL de Drive: descargando .zip local");
+          await downloadZipPackage();
+          return;
+        }
+        if (!navigator.onLine) {
+          await queuePendingZip(pkg.filename, pkg.blob);
+          await refreshQueueUi();
+          showToast(`Sin señal: ${pkg.filename} guardado en cola para enviar luego`);
+          return;
+        }
+        try {
+          await uploadZipToDrive(pkg.filename, pkg.blob);
+          showToast(`✅ Enviado a Google Drive (campo_movil/): ${pkg.filename}`);
+        } catch (err) {
+          if (err.message === "TOO_LARGE") {
+            showToast("Paquete > 25 MB (video largo): descárgalo local o acorta el video");
+            await downloadZipPackage();
+          } else {
+            await queuePendingZip(pkg.filename, pkg.blob);
+            await refreshQueueUi();
+            showToast("No hubo conexión estable: guardado en cola pendiente");
+          }
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = orig;
+      }
+    }
+
+    async function flushOfflineQueue() {
+      const items = await getPendingItems();
+      if (!items.length) return;
+      if (!navigator.onLine) { showToast("Aún no tienes internet"); return; }
+      let sent = 0;
+      for (const item of items) {
+        try {
+          showToast(`Enviando ${item.filename}...`);
+          await uploadZipToDrive(item.filename, item.blob);
+          await deletePendingItem(item.id);
+          sent++;
+        } catch (err) {
+          showToast(`Error enviando ${item.filename}: ${err.message}`);
+          break;
+        }
+      }
+      await refreshQueueUi();
+      if (sent > 0) showToast(`✅ ${sent} visita(s) subida(s) a Google Drive`);
+    }
+
+    // Inicializar campos de config y cola pendiente al cargar
+    (() => {
+      const cfg = getUploadConfig();
+      document.getElementById("cfgUploadUrl").value = cfg.url;
+      document.getElementById("cfgUploadPin").value = cfg.pin;
+      refreshQueueUi();
+      window.addEventListener("online", () => { refreshQueueUi(); });
+    })();
+
+    async function downloadZipPackage() {
+      showToast("Empaquetando visita (.zip)...");
+      const pkg = await createZipPayload();
+      const url = URL.createObjectURL(pkg.blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = pkg.filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Paquete listo: ${pkg.filename} (${pkg.count} archivo(s))`);
+    }
+
+    function downloadJson() {
+      const data = collectData();
+      const datePart = (data.inicio_utc || data.generado_utc).slice(0, 10);
+      const safeCode = data.estacion_codigo.replace(/[^A-Z0-9_-]/g, "");
+      const filename = `${datePart}_${safeCode}_campo.json`;
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast(`Descargado: ${filename}`);
+    }
+
+    async function copyWhatsapp() {
+      const d = collectData();
+      const msg = [
+        `*REGISTRO CAMPO RSA — UC.${d.estacion_codigo}*`,
+        `Tipo: ${d.tipo_intervencion} | Estado: ${d.estado_final}`,
+        `Ventana UTC: ${d.inicio_utc || "-"} a ${d.fin_utc || "-"}`,
+        `Técnicos: ${d.tecnicos || "-"}`,
+        `Batería: ${d.mediciones.v_bat_antes_v || "-"} V → ${d.mediciones.v_bat_despues_v || "-"} V | Panel: ${d.mediciones.panel_voc_i || "-"}`,
+        `GPS: ${d.mediciones.gps || "-"} | Masas: ${d.mediciones.masas_z_n_e_pct || "-"}`,
+        `Cambios equipo: ${d.equipos_cambiados || "Ninguno"} | DOC-05: ${d.requiere_metadatos_doc05 ? "SÍ" : "No"}`,
+        `Confirmado por: ${d.confirmado_por || "-"}`,
+        `Notas: ${d.actividades_y_notas || "-"}`
+      ].join("\n");
+      try {
+        await navigator.clipboard.writeText(msg);
+        showToast("Resumen copiado para WhatsApp");
+      } catch {
+        alert(msg);
+      }
+    }
+
+    function clearForm() {
+      if (!confirm("¿Limpiar todos los campos del formulario?")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      fieldIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el.tagName === "SELECT") el.selectedIndex = 0;
+        else el.value = "";
+      });
+      checkIds.forEach(id => document.getElementById(id).checked = false);
+      mediaState.audioBlob = null; mediaState.audioName = "";
+      mediaState.videoBlob = null; mediaState.videoName = "";
+      mediaState.photoFiles = []; mediaState.photoNames = [];
+      document.getElementById("audioPreviewBox").style.display = "none";
+      document.getElementById("videoPreviewBox").style.display = "none";
+      document.getElementById("photosMeta").textContent = "";
+      document.getElementById("customStationWrap").style.display = "none";
+      showToast("Formulario limpio");
+    }
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").then(() => {
+          const pill = document.getElementById("offlineBadge");
+          if (pill) pill.textContent = "✅ Listo para usar sin internet";
+        }).catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
